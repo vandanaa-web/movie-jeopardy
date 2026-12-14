@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Movie Jeopardy</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 20px;
+    background: linear-gradient(135deg, #080b19, #17254a);
+    color: white;
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+    text-align: center;
+}
+
+h1 {
+    color: #ffd369;
+    font-size: clamp(30px, 5vw, 48px);
+    letter-spacing: 4px;
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    color: #b8c2da;
+    margin-bottom: 25px;
+}
+
+.scoreboard {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 25px;
+}
+
+.team {
+    background: #152347;
+    border: 1px solid #ffd369;
+    border-radius: 15px;
+    padding: 15px;
+    width: 340px;
+    max-width: 100%;
+}
+
+.score {
+    font-size: 36px;
+    color: #ffd369;
+    font-weight: bold;
+    margin: 12px;
+}
+
+button {
+    cursor: pointer;
+    border: none;
+    border-radius: 8px;
+    padding: 10px;
+    font-weight: bold;
+    transition: 0.2s;
+}
+
+.score-btn {
+    background: #ffd369;
+    color: #10172b;
+    margin: 3px;
+}
+
+.minus {
+    background: #c0392b;
+    color: white;
+}
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+    max-width: 1200px;
+    margin: auto;
+}
+
+.category {
+    background: #ffd369;
+    color: #10172b;
+    padding: 20px 5px;
+    border-radius: 8px;
+    font-size: clamp(10px, 1.6vw, 18px);
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-wrap: anywhere;
+}
+
+.tile {
+    background: #19366c;
+    color: #ffd369;
+    border: 1px solid #36578d;
+    min-height: 85px;
+    font-size: clamp(18px, 3vw, 30px);
+}
+
+.tile:hover:not(:disabled) {
+    background: #ffd369;
+    color: #10172b;
+    transform: scale(1.03);
+}
+
+.tile:disabled {
+    background: #10172b;
+    color: #65718c;
+    opacity: 0.5;
+    cursor: default;
+}
+
+.reset {
+    margin: 25px;
+    padding: 14px 30px;
+    background: #c0392b;
+    color: white;
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.92);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 100;
+}
+
+.modal-content {
+    background: #152347;
+    border: 2px solid #ffd369;
+    border-radius: 20px;
+    padding: 35px;
+    width: 850px;
+    max-width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+#question {
+    font-size: clamp(22px, 4vw, 36px);
+    line-height: 1.5;
+}
+
+#questionTitle {
+    color: #ffd369;
+}
+
+#answer {
+    color: #70ffae;
+    font-size: 28px;
+    font-weight: bold;
+    margin: 25px 0;
+}
+
+.reveal {
+    background: #ffd369;
+    color: #10172b;
+    padding: 15px 25px;
+}
+
+.close {
+    background: #c0392b;
+    color: white;
+    padding: 15px 25px;
+    margin: 10px;
+}
+
+footer {
+    color: #9da9c4;
+    font-size: 13px;
+}
+
+@media (max-width: 600px) {
+    body {
+        padding: 10px;
+    }
+
+    .board {
+        gap: 4px;
+    }
+
+    .tile {
+        min-height: 65px;
+        padding: 5px;
+    }
+
+    .category {
+        padding: 12px 3px;
+    }
+
+    .modal-content {
+        padding: 20px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎬 MOVIE JEOPARDY</h1>
+<p class="subtitle">Choose a category. Challenge your knowledge. Win!</p>
+
+<div class="scoreboard" id="scoreboard"></div>
+
+<div class="board" id="board"></div>
+
+<button class="reset" onclick="resetGame()">
+    Reset Board
+</button>
+
+<footer>Movie Jeopardy | Interactive Quiz Game</footer>
+
+<div class="modal" id="modal">
+    <div class="modal-content">
+
+        <h2 id="questionTitle"></h2>
+
+        <p id="question"></p>
+
+        <p id="answer" hidden></p>
+
+        <button class="reveal" id="revealBtn"
+                onclick="revealAnswer()">
+            Reveal Answer
+        </button>
+
+        <button class="close" id="closeBtn"
+                onclick="closeQuestion()" hidden>
+            Close
+        </button>
+
+    </div>
+</div>
+
+<script>
+
+const categories = [
+    {
+        name: "Animated Worlds",
+        questions: [
+            ["In Finding Nemo, Nemo and his father Marlin are this kind of fish.", "Clownfish"],
+            ["In Ratatouille, this rat dreams of becoming a chef.", "Remy"],
+            ["In the first Inside Out film, this cheerful yellow emotion works alongside Sadness in Riley's mind.", "Joy"],
+            ["In Coco, this young musician travels to the Land of the Dead.", "Miguel"],
+            ["In WALL-E, the sleek robot who searches for signs of plant life is known by these three letters.", "EVE"]
+        ]
+    },
+    {
+        name: "Movie Journeys",
+        questions: [
+            ["In the 1939 film The Wizard of Oz, Dorothy begins in this U.S. state.", "Kansas"],
+            ["In Back to the Future, Doc Brown turns this car model into a time machine.", "A DeLorean"],
+            ["The original Jurassic Park theme park is located on this fictional island.", "Isla Nublar"],
+            ["In The Lord of the Rings films, Mount Doom is in this dark realm.", "Mordor"],
+            ["In Finding Nemo, the dentist's office is in this Australian city.", "Sydney"]
+        ]
+    },
+    {
+        name: "Name the Film",
+        questions: [
+            ["A police chief, marine biologist and shark hunter pursue a great white near Amity Island in this 1975 film.", "Jaws"],
+            ["A stranded alien befriends Elliott in this 1982 Steven Spielberg film.", "E.T. the Extra-Terrestrial"],
+            ["A weather presenter keeps reliving the same day in Punxsutawney in this 1993 comedy.", "Groundhog Day"],
+            ["Jack and Rose meet aboard an ocean liner in this 1997 James Cameron film.", "Titanic"],
+            ["Tom Hanks plays Jim Lovell during a troubled lunar mission in this 1995 film.", "Apollo 13"]
+        ]
+    },
+    {
+        name: "Behind the Camera",
+        questions: [
+            ["This person guides the actors' performances and the film's creative staging during a shoot.", "The Director"],
+            ["This written document sets out a film's scenes, action and dialogue.", "A Screenplay"],
+            ["This series of drawings plans shots before filming or animation.", "A Storyboard"],
+            ["This filmmaking term means a single uninterrupted recording by the camera, or the resulting continuous piece of footage.", "A Shot"],
+            ["This editor's technique alternates between actions in different locations, often suggesting they happen at the same time.", "Cross-cutting"]
+        ]
+    },
+    {
+        name: "Famous Objects",
+        questions: [
+            ["In the 1939 Wizard of Oz film, Dorothy's magical slippers are this color.", "Ruby Red"],
+            ["In the original Star Wars trilogy, Jedi commonly fight with this glowing energy weapon.", "A Lightsaber"],
+            ["In the Indiana Jones films, this flexible leather tool is one of the archaeologist's signature items.", "A Bullwhip"],
+            ["In The Lord of the Rings, the central object Frodo must destroy is this.", "The One Ring"],
+            ["In the first Pirates of the Caribbean film, Jack Sparrow's ship has this two-word name.", "Black Pearl"]
+        ]
+    }
+];
+
+let scores = [0, 0];
+let selectedTile = null;
+
+function buildScoreboard() {
+    const scoreboard = document.getElementById("scoreboard");
+    scoreboard.innerHTML = "";
+
+    for (let team = 0; team < 2; team++) {
+
+        const card = document.createElement("div");
+        card.className = "team";
+
+        card.innerHTML = `
+            <h2>Team ${team + 1}</h2>
+            <div class="score" id="score${team}">0</div>
+        `;
+
+        [100, 200, 300, 400, 500].forEach(points => {
+            const btn = document.createElement("button");
+            btn.className = "score-btn";
+            btn.textContent = "+" + points;
+            btn.onclick = () => updateScore(team, points);
+            card.appendChild(btn);
+        });
+
+        const minus = document.createElement("button");
+        minus.className = "score-btn minus";
+        minus.textContent = "-100";
+        minus.onclick = () => updateScore(team, -100);
+
+        card.appendChild(minus);
+        scoreboard.appendChild(card);
+    }
+}
+
+function updateScore(team, points) {
+    scores[team] += points;
+
+    document.getElementById("score" + team)
+        .textContent = scores[team];
+}
+
+function buildBoard() {
+
+    const board = document.getElementById("board");
+    board.innerHTML = "";
+
+    categories.forEach(category => {
+
+        const heading = document.createElement("div");
+        heading.className = "category";
+        heading.textContent = category.name;
+        board.appendChild(heading);
+
+    });
+
+    for (let row = 0; row < 5; row++) {
+
+        categories.forEach(category => {
+
+            const tile = document.createElement("button");
+            const points = (row + 1) * 100;
+
+            tile.className = "tile";
+            tile.textContent = points;
+
+            tile.onclick = () => {
+
+                selectedTile = tile;
+
+                document.getElementById("questionTitle")
+                    .textContent = category.name + " — " + points;
+
+                document.getElementById("question")
+                    .textContent = category.questions[row][0];
+
+                document.getElementById("answer")
+                    .textContent = category.questions[row][1];
+
+                document.getElementById("answer").hidden = true;
+                document.getElementById("revealBtn").hidden = false;
+                document.getElementById("closeBtn").hidden = true;
+
+                document.getElementById("modal")
+                    .style.display = "flex";
+            };
+
+            board.appendChild(tile);
+        });
+    }
+}
+
+function revealAnswer() {
+    document.getElementById("answer").hidden = false;
+    document.getElementById("revealBtn").hidden = true;
+    document.getElementById("closeBtn").hidden = false;
+}
+
+function closeQuestion() {
+
+    if (selectedTile) {
+        selectedTile.disabled = true;
+        selectedTile.textContent = "✓";
+    }
+
+    document.getElementById("modal").style.display = "none";
+    selectedTile = null;
+}
+
+function resetGame() {
+
+    if (confirm("Reset all questions and team scores?")) {
+        scores = [0, 0];
+        selectedTile = null;
+        document.getElementById("modal").style.display = "none";
+        buildScoreboard();
+        buildBoard();
+    }
+}
+
+buildScoreboard();
+buildBoard();
+
+</script>
+
+</body>
+</html>
